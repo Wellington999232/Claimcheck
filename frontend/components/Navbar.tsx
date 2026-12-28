@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { AccountPanel } from "./AccountPanel";
 import { CreateBetModal } from "./CreateBetModal";
 import { useBets } from "@/lib/hooks/useFootballBets";
@@ -106,6 +107,12 @@ export function Navbar() {
 
               {/* Right: Actions */}
               <div className="flex items-center gap-3">
+                <Link
+                  href="/claimcheck"
+                  className="hidden md:inline text-sm text-muted-foreground hover:text-accent transition-colors"
+                >
+                  ClaimCheck
+                </Link>
                 <CreateBetModal />
                 <AccountPanel />
               </div>

@@ -9,7 +9,7 @@ A client and a freelancer agree, in writing and on-chain, what counts as "done".
 | | |
 |---|---|
 | Live demo | _add your deployed frontend URL here_ |
-| Contract (Studio) | _add your contract address here_ |
+| Contract (GenLayer Studio network) | `0x6bE331f06dcD7b5F5A5f20CBA150A34bdCF62552` |
 | Screenshot | _add `docs/screenshot.png` here_ |
 
 ## How it works
@@ -53,7 +53,7 @@ frontend/app/page.tsx              ClaimCheck home page (Next.js, TypeScript)
 frontend/components/ClaimCheck*.tsx    agreements board and wallet button
 frontend/lib/contracts/ClaimCheck.ts   GenLayerJS wrapper around the contract
 frontend/lib/hooks/useClaimCheck.ts    React Query hooks
-deploy/deployScript.ts             deploy script (set CONTRACT_FILE to pick a contract)
+deploy/deployScript.ts             template's deploy script (not used; see "Deploy" below)
 contracts/football_bets.py         GenLayer's sample football-betting contract (unmodified template code)
 frontend/app/football/             GenLayer's sample football demo UI (unmodified template code, not linked from the app)
 ```
@@ -79,15 +79,16 @@ You need Node.js 18+, the [GenLayer CLI](https://docs.genlayer.com) (`npm instal
    ```bash
    npm install
    ```
-2. **Pick the network** and make sure you have an account:
+2. **Pick the network** and create an account (you will be asked to set a password):
    ```bash
-   genlayer network      # choose studionet
+   genlayer network set studionet
+   genlayer account create --name myaccount
    ```
-3. **Deploy ClaimCheck**
+3. **Deploy ClaimCheck** straight from the contract file:
    ```bash
-   CONTRACT_FILE=contracts/claimcheck.py genlayer deploy
+   genlayer deploy --contract contracts/claimcheck.py
    ```
-   Copy the `Contract deployed at address: 0x…` line it prints.
+   Copy the `Contract Address` it prints. (The template's `deploy/deployScript.ts` is not needed; some CLI versions cannot resolve `genlayer-js` when they run it.)
 4. **Configure the frontend**
    ```bash
    cp frontend/.env.example frontend/.env

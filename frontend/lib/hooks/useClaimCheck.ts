@@ -8,9 +8,14 @@ import { getStudioUrl } from "../genlayer/client";
 import { useWallet } from "../genlayer/wallet";
 import { success, error } from "../utils/toast";
 
-/** Address of the deployed ClaimCheck contract ("" if not configured). */
+/**
+ * Address of the deployed ClaimCheck contract.
+ * Returns "" unless the value is a real 0x address, so the placeholder text
+ * from .env.example is treated as "not configured" instead of being queried.
+ */
 export function getClaimCheckAddress(): string {
-  return process.env.NEXT_PUBLIC_CLAIMCHECK_ADDRESS || "";
+  const value = (process.env.NEXT_PUBLIC_CLAIMCHECK_ADDRESS || "").trim();
+  return /^0x[0-9a-fA-F]{40}$/.test(value) ? value : "";
 }
 
 export function useClaimCheckContract(): ClaimCheck | null {

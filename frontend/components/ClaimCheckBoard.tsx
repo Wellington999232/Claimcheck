@@ -360,8 +360,8 @@ export function ClaimCheckBoard() {
       <div className="brand-card p-6 space-y-2">
         <h2 className="text-xl font-bold">Contract address not set</h2>
         <p className="text-sm text-muted-foreground">
-          Deploy <code>contracts/claimcheck.py</code>, then put its address in <code>frontend/.env</code> as{" "}
-          <code>NEXT_PUBLIC_CLAIMCHECK_ADDRESS</code> and restart the dev server.
+          Deploy <code>contracts/claimcheck.py</code>, then put its address (it starts with <code>0x</code>) in{" "}
+          <code>frontend/.env</code> as <code>NEXT_PUBLIC_CLAIMCHECK_ADDRESS</code> and restart the dev server.
         </p>
       </div>
     );

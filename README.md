@@ -49,11 +49,13 @@ CREATED ──accept──▶ ACCEPTED ──submit──▶ SUBMITTED ──app
 ```
 contracts/claimcheck.py            ClaimCheck intelligent contract (Python)
 tests/direct/test_claimcheck.py    30 tests, run without GenLayer Studio
-frontend/app/claimcheck/           ClaimCheck page (Next.js, TypeScript)
+frontend/app/page.tsx              ClaimCheck home page (Next.js, TypeScript)
+frontend/components/ClaimCheck*.tsx    agreements board and wallet button
 frontend/lib/contracts/ClaimCheck.ts   GenLayerJS wrapper around the contract
 frontend/lib/hooks/useClaimCheck.ts    React Query hooks
 deploy/deployScript.ts             deploy script (set CONTRACT_FILE to pick a contract)
-contracts/football_bets.py         GenLayer's sample football-betting contract (unmodified, kept as a reference)
+contracts/football_bets.py         GenLayer's sample football-betting contract (unmodified template code)
+frontend/app/football/             GenLayer's sample football demo UI (unmodified template code, not linked from the app)
 ```
 
 ## Run the tests (no Studio needed)
@@ -90,12 +92,12 @@ You need Node.js 18+, the [GenLayer CLI](https://docs.genlayer.com) (`npm instal
    ```bash
    cp frontend/.env.example frontend/.env
    ```
-   Set `NEXT_PUBLIC_CLAIMCHECK_ADDRESS` in `frontend/.env` to the address from step 3.
+   Set `NEXT_PUBLIC_CLAIMCHECK_ADDRESS` in `frontend/.env` to the address from step 3 (it must start with `0x`).
 5. **Start it**
    ```bash
    npm run dev
    ```
-   Open <http://localhost:3000/claimcheck>, connect MetaMask (the app adds the GenLayer Studio network for you), and create an agreement.
+   Open <http://localhost:3000>, connect MetaMask (the app adds the GenLayer Studio network for you), and create an agreement.
 
 To try the whole flow alone, use two MetaMask accounts: one as client, one as worker, and switch accounts between steps.
 

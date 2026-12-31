@@ -8,7 +8,7 @@ A client and a freelancer agree, in writing and on-chain, what counts as "done".
 
 | | |
 |---|---|
-| Live demo | _add your deployed frontend URL here_ |
+
 | Contract (GenLayer Studio network) | `0x6bE331f06dcD7b5F5A5f20CBA150A34bdCF62552` |
 ![ClaimCheck showing a validator verdict](docs/screenshot.png)
 

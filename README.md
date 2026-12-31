@@ -1,108 +1,119 @@
-# Sample GenLayer project
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/license/mit/)
-[![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/8Jm4v89VAu)
-[![Telegram](https://img.shields.io/badge/Telegram--T.svg?style=social&logo=telegram)](https://t.me/genlayer)
-[![Twitter](https://img.shields.io/twitter/url/https/twitter.com/yeagerai.svg?style=social&label=Follow%20%40GenLayer)](https://x.com/GenLayer)
-[![GitHub star chart](https://img.shields.io/github/stars/yeagerai/genlayer-project-boilerplate?style=social)](https://star-history.com/#yeagerai/genlayer-js)
+# ClaimCheck
 
-## 👀 About
-This project includes the boilerplate code for a GenLayer use case implementation, specifically a football bets game.
+**AI-arbitrated freelance disputes on GenLayer.**
 
-## 📦 What's included
-- Basic requirements to deploy and test your intelligent contracts locally
-- Configuration file template
-<!-- - Test functions to write complete end-to-end tests -->
-- An example of an intelligent contract (Football Bets)
-- Example end-to-end tests for the contract provided
-- A production-ready Next.js 15 frontend with TypeScript, TanStack Query, and Radix UI
+A client and a freelancer agree, in writing and on-chain, what counts as "done". If the client is not satisfied, a panel of GenLayer validators settles the dispute: each validator independently reads the delivered work and the client's evidence, asks an LLM for a verdict, and the network only accepts a verdict that the validators reproduce on their own.
 
-## 🛠️ Requirements
-- A running GenLayer Studio (Install from [Docs](https://docs.genlayer.com/developers/intelligent-contracts/tooling-setup#using-the-genlayer-studio) or work with the hosted version of [GenLayer Studio](https://studio.genlayer.com/)). If you are working locally, this repository code does not need to be located in the same directory as the Genlayer Studio.
-- [GenLayer CLI](https://github.com/genlayerlabs/genlayer-cli) globally installed. To install or update the GenLayer CLI run `npm install -g genlayer`
+> Test network only. The contract records agreements, evidence and verdicts. It does **not** hold or transfer funds; `amount` is informational.
 
-## 🚀 Steps to run this example
+| | |
+|---|---|
 
-### 1. Deploy the contract
-   Deploy the contract from `/contracts/football_bets.py` using the GenLayer CLI:
-   1. Choose the network that you want to use (studionet, localnet, or tesnet-*): `genlayer network`
-   2. Execute the deploy command `genlayer deploy`. This command is going to execute the deploy script located in `/deploy/deployScript.ts`
+| Contract (GenLayer Studio network) | `0x6bE331f06dcD7b5F5A5f20CBA150A34bdCF62552` |
+![ClaimCheck showing a validator verdict](docs/screenshot.png)
 
-### 2. Setup the frontend environment
-  1. All the content of the dApp is located in the `/frontend` folder.
-  2. Copy the `.env.example` file in the `frontend` folder and rename it to `.env`, then fill in the values for your configuration. The provided NEXT_PUBLIC_GENLAYER_RPC_URL value is the backend of the hosted GenLayer Studio.
-  3. Add the deployed contract address to the `/frontend/.env` under the variable `NEXT_PUBLIC_CONTRACT_ADDRESS`
+## How it works
 
-### 4. Run the frontend Next.js app
-   Execute the following commands in your terminal:
+```
+CREATED ──accept──▶ ACCEPTED ──submit──▶ SUBMITTED ──approve──▶ COMPLETED
+                                              │
+                                           dispute
+                                              ▼
+                                          DISPUTED ──resolve──▶ RESOLVED
+                                              ▲                    │
+                                              └── INCONCLUSIVE ◀───┘ (can be retried)
+```
 
-   **Using bun:**
-   ```shell
-   cd frontend
-   bun install
-   bun dev
-   ```
+1. **Agree.** The client creates an agreement: worker address, title, brief, acceptance criteria, deadline.
+2. **Deliver.** The worker accepts, then submits a summary and a public link to the work.
+3. **Review.** The client approves, or opens a dispute with a reason and an evidence link.
+4. **Rule.** Either party asks the validators to resolve. The verdict is one of `APPROVE_WORKER`, `REFUND_CLIENT`, `SPLIT_PAYMENT` or `INCONCLUSIVE`, stored with a confidence level and a one-sentence reason.
 
-   **Using npm:**
-   ```shell
-   cd frontend
+### Design decisions
+
+- **Validators re-do the work.** The leader fetches both pages and asks the LLM. Every validator repeats that whole process and accepts the leader's result only if it reaches the *same outcome* (wording and confidence may differ). A validator that merely checked the answer "looked valid" would add no security.
+- **The AI reads the evidence.** Both URLs are fetched inside the non-deterministic block, so every validator sees the pages itself. Page content is passed to the model as untrusted data, fenced in a data block, with an instruction to ignore any commands found inside it.
+- **Bad AI output never reaches storage.** The verdict is parsed and normalised; an unknown outcome, an unknown confidence or an empty reason aborts the transaction.
+- **`INCONCLUSIVE` is not final.** If a page was down or the evidence was thin, the dispute stays open so either party can ask again.
+- **Strict roles.** Only the named worker can accept or submit, only the client can approve or dispute, only the two parties can trigger a ruling. Addresses are normalised so a capitalisation difference cannot lock someone out.
+
+### Known limits
+
+- No escrow: nothing is locked or paid out by the contract. (The small network fee in test GEN is separate and paid by whoever sends each action.)
+- The deadline is stored as text and not enforced.
+- The model can only read **public** web pages.
+- One dispute round per agreement; there is no appeal.
+
+## Project layout
+
+```
+contracts/claimcheck.py            ClaimCheck intelligent contract (Python)
+tests/direct/test_claimcheck.py    30 tests, run without GenLayer Studio
+frontend/app/page.tsx              ClaimCheck home page (Next.js, TypeScript)
+frontend/components/ClaimCheck*.tsx    agreements board and wallet button
+frontend/lib/contracts/ClaimCheck.ts   GenLayerJS wrapper around the contract
+frontend/lib/hooks/useClaimCheck.ts    React Query hooks
+deploy/deployScript.ts             template's deploy script (not used; see "Deploy" below)
+contracts/football_bets.py         GenLayer's sample football-betting contract (unmodified template code)
+frontend/app/football/             GenLayer's sample football demo UI (unmodified template code, not linked from the app)
+```
+
+## Run the tests (no Studio needed)
+
+The tests mock the web and the LLM, so they run in under a second.
+
+```bash
+python -m venv venv && source venv/bin/activate
+pip install -r requirements-test.txt
+genvm-lint check contracts/claimcheck.py
+pytest tests/direct/test_claimcheck.py -v
+```
+
+They cover the full lifecycle, access control, input validation, malformed or hostile model output, prompt-injection containment, and the validator accepting or rejecting a leader's verdict.
+
+## Deploy and run it yourself
+
+You need Node.js 18+, the [GenLayer CLI](https://docs.genlayer.com) (`npm install -g genlayer`), and MetaMask.
+
+1. **Install**
+   ```bash
    npm install
+   ```
+2. **Pick the network** and create an account (you will be asked to set a password):
+   ```bash
+   genlayer network set studionet
+   genlayer account create --name myaccount
+   ```
+3. **Deploy ClaimCheck** straight from the contract file:
+   ```bash
+   genlayer deploy --contract contracts/claimcheck.py
+   ```
+   Copy the `Contract Address` it prints. (The template's `deploy/deployScript.ts` is not needed; some CLI versions cannot resolve `genlayer-js` when they run it.)
+4. **Fund your wallets with test GEN.** The network charges a small consensus fee on every action, paid by the account that sends it, so each MetaMask account you will use needs a little test GEN. If your CLI account has a balance (`genlayer account show`), send some across (amounts need the `gen` suffix):
+   ```bash
+   genlayer account send 0xYourMetaMaskAddress 0.03gen
+   ```
+5. **Configure the frontend**
+   ```bash
+   cp frontend/.env.example frontend/.env
+   ```
+   Set `NEXT_PUBLIC_CLAIMCHECK_ADDRESS` in `frontend/.env` to the address from step 3 (it must start with `0x`).
+6. **Start it**
+   ```bash
    npm run dev
    ```
+   Open <http://localhost:3000>, connect MetaMask (the app adds the GenLayer Studio network for you), and create an agreement.
 
-   The terminal should display a link to access your frontend app (usually at <http://localhost:3000/>).
-   For more information on the code see [GenLayerJS](https://github.com/yeagerai/genlayer-js).
-   
-### 5. Test contracts
-1. Install the Python packages listed in the `requirements.txt` file in a virtual environment.
-2. Make sure your GenLayer Studio is running. Then execute the following command in your terminal:
-   ```shell
-   gltest
-   ```
+To try the whole flow alone, use two MetaMask accounts: one as client, one as worker, and switch accounts between steps.
 
-## ⚽ How the Football Bets Contract Works
+## Tech
 
-The Football Bets contract allows users to create bets for football matches, resolve those bets, and earn points for correct bets. Here's a breakdown of its main functionalities:
+Python intelligent contract on GenLayer, GenLayerJS 2.x (fee estimation and browser-wallet signing), Next.js, React, TypeScript, Tailwind CSS, TanStack Query, `genlayer-test` direct-mode tests, `genvm-lint`.
 
-1. Creating Bets:
-   - Users can create a bet for a specific football match by providing the game date, team names, and their predicted winner.
-   - The contract checks if the game has already finished and if the user has already made a bet for this match.
+## Notes for anyone starting from the GenLayer template
 
-2. Resolving Bets:
-   - After a match has concluded, users can resolve their bets.
-   - The contract fetches the actual match result from a specified URL.
-   - If the Bet was correct, the user earns a point.
+The template pins an old GenLayerJS (0.18). That version sends transactions in a format the current hosted Studio network no longer accepts, and it does not attach the network fee. This project uses GenLayerJS **2.x**, with a read-only client for queries and a separate wallet client for signing, and it estimates fees before every write.
 
-3. Querying Data:
-   - Users can retrieve all bets.
-   - The contract also allows querying of points, either for all players or for a specific player.
+## Credits and licence
 
-4. Getting Points:
-   - Points are awarded for correct bets.
-   - Users can check their total points or the points of any player.
-
-## 🧪 Tests
-
-This project includes integration tests that interact with the contract deployed in the Studio. These tests cover the main functionalities of the Football Bets contract:
-
-1. Creating a bet
-2. Resolving a bet
-3. Querying bets for a player
-4. Querying points for a player
-
-The tests simulate real-world interactions with the contract, ensuring that it behaves correctly under various scenarios. They use the GenLayer Studio to deploy and interact with the contract, providing a comprehensive check of the contract's functionality in a controlled environment.
-
-To run the tests, use the `gltest` command as mentioned in the "Steps to run this example" section.
-
-
-## 💬 Community
-Connect with the GenLayer community to discuss, collaborate, and share insights:
-- **[Discord Channel](https://discord.gg/8Jm4v89VAu)**: Our primary hub for discussions, support, and announcements.
-- **[Telegram Group](https://t.me/genlayer)**: For more informal chats and quick updates.
-
-Your continuous feedback drives better product development. Please engage with us regularly to test, discuss, and improve GenLayer.
-
-## 📖 Documentation
-For detailed information on how to use GenLayerJS SDK, please refer to our [documentation](https://docs.genlayer.com/).
-
-## 📜 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This repository started from GenLayer's [project boilerplate](https://github.com/genlayerlabs/genlayer-project-boilerplate) (MIT, Copyright (c) 2024 YeagerAI). The wallet connection, UI components, deploy script and the football-betting demo contract come from that template. The ClaimCheck contract, its tests, the ClaimCheck frontend page and the related contract wrapper and hooks are original work added on top. See [LICENSE](LICENSE).

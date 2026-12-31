@@ -10,7 +10,9 @@ import {
 import { localnet } from "genlayer-js/chains";
 
 export default async function main(client: GenLayerClient<any>) {
-  const filePath = path.resolve(process.cwd(), "contracts/football_bets.py");
+  // Defaults to the football contract; set CONTRACT_FILE=contracts/claimcheck.py to deploy ClaimCheck.
+  const contractFile = process.env.CONTRACT_FILE ?? "contracts/football_bets.py";
+  const filePath = path.resolve(process.cwd(), contractFile);
 
   try {
     const contractCode = new Uint8Array(readFileSync(filePath));

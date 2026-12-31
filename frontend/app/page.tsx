@@ -1,109 +1,52 @@
 "use client";
 
-import { Navbar } from "@/components/Navbar";
-import { BetsTable } from "@/components/BetsTable";
-import { Leaderboard } from "@/components/Leaderboard";
+import { ClaimCheckBoard } from "@/components/ClaimCheckBoard";
+import { ClaimCheckWallet } from "@/components/ClaimCheckWallet";
+import { Logo } from "@/components/Logo";
 
-export default function HomePage() {
+export default function ClaimCheckPage() {
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Navbar */}
-      <Navbar />
+      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b border-white/10">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Logo size="md" className="hidden md:flex" />
+            <span className="text-lg md:text-xl font-bold">ClaimCheck</span>
+          </div>
+          <ClaimCheckWallet />
+        </div>
+      </header>
 
-      {/* Main Content - Padding to account for fixed navbar */}
-      <main className="flex-grow pt-20 pb-12 px-4 md:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          {/* Hero Section */}
-          <div className="text-center mb-8 animate-fade-in">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">
-              Football Prediction Betting
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              AI-powered football match predictions on GenLayer blockchain.
-              <br />
-              Create bets, make predictions, and compete for points.
+      <main className="flex-grow pt-24 pb-12 px-4 md:px-6">
+        <div className="max-w-5xl mx-auto space-y-8">
+          <div className="text-center space-y-3 animate-fade-in">
+            <h1 className="text-4xl md:text-5xl font-bold">Freelance disputes, settled by validators</h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              A client and a worker agree on what counts as done. If they disagree, GenLayer validators each read the
+              delivered work and the evidence, and only accept a verdict they independently reproduce.
             </p>
           </div>
 
-          {/* Main Grid Layout - 2/1 columns on desktop, stacked on mobile */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-            {/* Left Column - Bets Table (67% on desktop) */}
-            <div className="lg:col-span-8 animate-slide-up">
-              <BetsTable />
-            </div>
+          <ClaimCheckBoard />
 
-            {/* Right Column - Leaderboard (33% on desktop) */}
-            <div className="lg:col-span-4 animate-slide-up" style={{ animationDelay: "100ms" }}>
-              <Leaderboard />
-            </div>
+          <div className="brand-card p-6 grid gap-6 md:grid-cols-4 text-sm">
+            {[
+              ["1. Agree", "The client writes the brief and acceptance criteria and names the worker."],
+              ["2. Deliver", "The worker accepts, then submits a summary and a public link."],
+              ["3. Review", "The client approves, or opens a dispute with a reason and evidence link."],
+              ["4. Rule", "Validators read both pages, an LLM judges them, and consensus fixes the verdict."],
+            ].map(([title, text]) => (
+              <div key={title} className="space-y-1">
+                <div className="text-accent font-bold">{title}</div>
+                <p className="text-muted-foreground">{text}</p>
+              </div>
+            ))}
           </div>
-
-          {/* Info Section */}
-          <div className="mt-8 glass-card p-6 md:p-8 animate-fade-in" style={{ animationDelay: "200ms" }}>
-            <h2 className="text-2xl font-bold mb-4">How it Works</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <div className="text-accent font-bold text-lg">1. Create a Bet</div>
-                <p className="text-sm text-muted-foreground">
-                  Connect your wallet and create a football match prediction. Choose the teams, date, and your predicted winner.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <div className="text-accent font-bold text-lg">2. Wait for Resolution</div>
-                <p className="text-sm text-muted-foreground">
-                  After the match, the bet creator resolves the bet. GenLayer's AI verifies the actual match result.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <div className="text-accent font-bold text-lg">3. Earn Points</div>
-                <p className="text-sm text-muted-foreground">
-                  Correct predictions earn you points. Climb the leaderboard and prove your football knowledge!
-                </p>
-              </div>
-            </div>
-          </div>
+          <p className="text-xs text-center text-muted-foreground">
+            This contract records agreements and verdicts only; it does not hold or move funds. Test network only.
+          </p>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-2">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-          <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-              <a
-                href="https://genlayer.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-accent transition-colors"
-              >
-                Powered by GenLayer
-              </a>
-              <a
-                href="https://studio.genlayer.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-accent transition-colors"
-              >
-                Studio
-              </a>
-              <a
-                href="https://docs.genlayer.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-accent transition-colors"
-              >
-                Docs
-              </a>
-              <a
-                href="https://github.com/genlayerlabs/genlayer-project-boilerplate"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-accent transition-colors"
-              >
-                GitHub
-              </a>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

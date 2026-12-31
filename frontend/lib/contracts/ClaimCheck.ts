@@ -1,28 +1,40 @@
 import { createClient } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
-import type {
-  Agreement,
-  ClaimCheckAction,
-} from "./claimcheckTypes";
+import { TransactionStatus } from "genlayer-js/types";
+import type { Agreement, ClaimCheckAction } from "./claimcheckTypes";
+
+type GenLayerClient = ReturnType<typeof createClient>;
 
 /**
  * Thin wrapper around the ClaimCheck intelligent contract.
- * Reads work without a wallet; writes need a connected account.
+ *
+ * Two clients are used, following the GenLayerJS wallet pattern:
+ *  - readClient talks straight to the GenLayer RPC and needs no wallet;
+ *  - writeClient signs transactions through the user's browser wallet (MetaMask).
  */
 class ClaimCheck {
   private contractAddress: `0x${string}`;
-  private client: ReturnType<typeof createClient>;
+  private readClient: GenLayerClient;
+  private writeClient: GenLayerClient | null = null;
 
   constructor(contractAddress: string, address?: string | null, studioUrl?: string) {
     this.contractAddress = contractAddress as `0x${string}`;
-    const config: any = { chain: studionet };
-    if (address) config.account = address as `0x${string}`;
-    if (studioUrl) config.endpoint = studioUrl;
-    this.client = createClient(config);
+
+    const base: any = { chain: studionet };
+    if (studioUrl) base.endpoint = studioUrl;
+    this.readClient = createClient(base);
+
+    if (address && typeof window !== "undefined") {
+      this.writeClient = createClient({
+        ...base,
+        account: address as `0x${string}`,
+        provider: (window as any).ethereum,
+      });
+    }
   }
 
   async getCount(): Promise<number> {
-    const count: any = await this.client.readContract({
+    const count: any = await this.readClient.readContract({
       address: this.contractAddress,
       functionName: "get_count",
       args: [],
@@ -31,7 +43,7 @@ class ClaimCheck {
   }
 
   async getAgreement(id: number | string): Promise<Agreement> {
-    const raw: any = await this.client.readContract({
+    const raw: any = await this.readClient.readContract({
       address: this.contractAddress,
       functionName: "get_agreement",
       args: [BigInt(id)],
@@ -50,29 +62,54 @@ class ClaimCheck {
 
   /** Send one write transaction and wait until the network has accepted it. */
   async perform(action: ClaimCheckAction): Promise<void> {
+    if (!this.writeClient) {
+      throw new Error("Connect your wallet first.");
+    }
     const { functionName, args } = this.toCall(action);
-    const txHash = await this.client.writeContract({
+
+    // This network charges a consensus fee, so every write must carry a fee
+    // estimate. Studio simulates the call to size it; if the simulation is not
+    // available we fall back to the network's default preset.
+    let estimate: any;
+    try {
+      estimate = await this.writeClient.estimateTransactionFeesForWrite({
+        address: this.contractAddress,
+        functionName,
+        args,
+      });
+    } catch (simulationError) {
+      console.warn("Fee simulation failed, using the default fee preset:", simulationError);
+      estimate = await this.writeClient.estimateTransactionFees({});
+    }
+
+    const txHash = await this.writeClient.writeContract({
       address: this.contractAddress,
       functionName,
       args,
       value: BigInt(0),
+      fees: {
+        distribution: estimate.distribution,
+        messageAllocations: estimate.messageAllocations,
+        feeValue: estimate.feeValue,
+      },
     });
 
     // Resolution makes every validator call an LLM, so allow it more time.
     const slow = action.type === "resolve";
-    const receipt: any = await this.client.waitForTransactionReceipt({
+    const receipt: any = await this.readClient.waitForTransactionReceipt({
       hash: txHash,
-      status: "ACCEPTED" as any,
+      status: TransactionStatus.ACCEPTED,
       retries: slow ? 60 : 24,
       interval: 5000,
     });
 
     // "Accepted" only means the network processed the transaction. It can still
     // have failed inside the contract, or the validators may have disagreed.
-    const executionResult = String(
+    const executionName = String(receipt?.txExecutionResultName ?? "");
+    const leaderResult = String(
       receipt?.consensus_data?.leader_receipt?.[0]?.execution_result ?? ""
     ).toUpperCase();
-    if (executionResult.includes("ERROR")) {
+    if (executionName === "FINISHED_WITH_ERROR" || leaderResult.includes("ERROR")) {
       throw new Error(
         "The contract rejected this action. Check that you are the right party and that the agreement is at the right step."
       );

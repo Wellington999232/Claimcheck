@@ -35,9 +35,32 @@ export function useAgreements() {
     queryKey: ["agreements"],
     queryFn: () => (contract ? contract.getAgreements() : Promise.resolve([])),
     enabled: !!contract,
-    refetchOnWindowFocus: true,
-    staleTime: 2000,
+    // Be gentle with the public RPC: it rate-limits per IP address.
+    refetchOnWindowFocus: false,
+    staleTime: 15000,
+    retry: 1,
   });
+}
+
+/** Turn common wallet and network errors into something a person can act on. */
+function friendlyError(err: any): string {
+  const text = String(err?.message || err || "");
+  if (/insufficient funds|InsufficientFunds|exceeds the balance/i.test(text)) {
+    return "Your wallet does not have enough test GEN to pay the network fee. Fund this account and try again.";
+  }
+  if (/user rejected|User denied|rejected the request/i.test(text)) {
+    return "You cancelled the request in MetaMask.";
+  }
+  if (/already pending/i.test(text)) {
+    return "MetaMask already has a request waiting. Open MetaMask and answer it first.";
+  }
+  if (/not been authorized|Unauthorized/i.test(text)) {
+    return "MetaMask has not authorized this site for the selected account. Disconnect, reconnect and try again.";
+  }
+  if (/Failed to fetch|NetworkError|rate limit|429/i.test(text)) {
+    return "Could not reach the GenLayer network. Wait a minute and try again.";
+  }
+  return text || "Please try again.";
 }
 
 const SUCCESS_MESSAGES: Record<ClaimCheckAction["type"], string> = {
@@ -71,7 +94,7 @@ export function useClaimCheckAction() {
       success(SUCCESS_MESSAGES[action.type]);
     },
     onError: (err: any) => {
-      error("Action failed", { description: err?.message || "Please try again." });
+      error("Action failed", { description: friendlyError(err) });
     },
   });
 

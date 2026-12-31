@@ -39,7 +39,7 @@ CREATED ──accept──▶ ACCEPTED ──submit──▶ SUBMITTED ──app
 
 ### Known limits
 
-- No escrow: nothing is locked or paid out by the contract.
+- No escrow: nothing is locked or paid out by the contract. (The small network fee in test GEN is separate and paid by whoever sends each action.)
 - The deadline is stored as text and not enforced.
 - The model can only read **public** web pages.
 - One dispute round per agreement; there is no appeal.
@@ -89,12 +89,16 @@ You need Node.js 18+, the [GenLayer CLI](https://docs.genlayer.com) (`npm instal
    genlayer deploy --contract contracts/claimcheck.py
    ```
    Copy the `Contract Address` it prints. (The template's `deploy/deployScript.ts` is not needed; some CLI versions cannot resolve `genlayer-js` when they run it.)
-4. **Configure the frontend**
+4. **Fund your wallets with test GEN.** The network charges a small consensus fee on every action, paid by the account that sends it, so each MetaMask account you will use needs a little test GEN. If your CLI account has a balance (`genlayer account show`), send some across (amounts need the `gen` suffix):
+   ```bash
+   genlayer account send 0xYourMetaMaskAddress 0.03gen
+   ```
+5. **Configure the frontend**
    ```bash
    cp frontend/.env.example frontend/.env
    ```
    Set `NEXT_PUBLIC_CLAIMCHECK_ADDRESS` in `frontend/.env` to the address from step 3 (it must start with `0x`).
-5. **Start it**
+6. **Start it**
    ```bash
    npm run dev
    ```
@@ -104,7 +108,11 @@ To try the whole flow alone, use two MetaMask accounts: one as client, one as wo
 
 ## Tech
 
-Python intelligent contract on GenLayer, GenLayerJS, Next.js, React, TypeScript, Tailwind CSS, TanStack Query, `genlayer-test` direct-mode tests, `genvm-lint`.
+Python intelligent contract on GenLayer, GenLayerJS 2.x (fee estimation and browser-wallet signing), Next.js, React, TypeScript, Tailwind CSS, TanStack Query, `genlayer-test` direct-mode tests, `genvm-lint`.
+
+## Notes for anyone starting from the GenLayer template
+
+The template pins an old GenLayerJS (0.18). That version sends transactions in a format the current hosted Studio network no longer accepts, and it does not attach the network fee. This project uses GenLayerJS **2.x**, with a read-only client for queries and a separate wallet client for signing, and it estimates fees before every write.
 
 ## Credits and licence
 
